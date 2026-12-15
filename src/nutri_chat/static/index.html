@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NutriChat</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style type="text/tailwindcss">
+  @layer components {
+    .card { @apply bg-white rounded-2xl shadow-sm border border-slate-200 p-5; }
+    .btn-primary { @apply inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition disabled:opacity-40 disabled:cursor-not-allowed; }
+    .btn-ghost { @apply inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold border border-slate-300 bg-white hover:bg-slate-100 transition disabled:opacity-40 disabled:cursor-not-allowed; }
+    .input { @apply w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500; }
+    .lbl { @apply block text-xs font-semibold text-slate-600 mb-1; }
+    .tab-btn { @apply px-3 py-1.5 rounded-lg text-sm font-semibold text-white/90 hover:bg-emerald-700; }
+    .tab-btn.active { @apply bg-white text-emerald-700 hover:bg-white; }
+  }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+<header class="bg-emerald-600 text-white">
+  <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+    <h1 class="text-xl font-bold">🥗 NutriChat</h1>
+    <nav class="flex gap-1">
+      <button class="tab-btn" data-tab="profile">Profile</button>
+      <button class="tab-btn" data-tab="scan">Scan</button>
+      <button class="tab-btn" data-tab="log">Today &amp; Log</button>
+    </nav>
+  </div>
+</header>
+
+<main class="max-w-6xl mx-auto p-4 md:p-6">
+
+  <!-- ============ PROFILE ============ -->
+  <section id="tab-profile" class="hidden grid gap-6 md:grid-cols-2">
+    <form id="profileForm" class="card space-y-4">
+      <div>
+        <h2 class="text-lg font-bold">Step 1 · Create your profile</h2>
+        <p class="text-sm text-slate-500">Used to calculate your daily calorie target. Stored only in this browser.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="lbl">Age</label><input name="age" type="number" min="10" max="100" required value="30" class="input"></div>
+        <div><label class="lbl">Sex</label>
+          <select name="sex" class="input"><option value="male">Male</option><option value="female">Female</option></select></div>
+        <div><label class="lbl">Height (cm)</label><input name="height" type="number" min="100" max="250" required value="170" class="input"></div>
+        <div><label class="lbl">Weight (kg)</label><input name="weight" type="number" min="25" max="300" step="0.1" required value="70" class="input"></div>
+        <div><label class="lbl">Activity</label>
+          <select name="activity" class="input">
+            <option value="sedentary">Sedentary (desk job)</option>
+            <option value="light" selected>Light (1–3 workouts/wk)</option>
+            <option value="moderate">Moderate (3–5/wk)</option>
+            <option value="active">Active (6–7/wk)</option>
+          </select></div>
+        <div><label class="lbl">Goal</label>
+          <select name="goal" class="input">
+            <option value="lose">Lose weight</option>
+            <option value="maintain" selected>Maintain</option>
+            <option value="gain">Gain weight</option>
+          </select></div>
+      </div>
+      <div>
+        <label class="lbl">Health conditions</label>
+        <div class="flex flex-wrap gap-4 text-sm">
+          <label class="flex items-center gap-2"><input type="checkbox" name="cond" value="diabetes" class="accent-emerald-600"> Diabetes</label>
+          <label class="flex items-center gap-2"><input type="checkbox" name="cond" value="hypertension" class="accent-emerald-600"> High BP</label>
+          <label class="flex items-center gap-2"><input type="checkbox" name="cond" value="cholesterol" class="accent-emerald-600"> High cholesterol</label>
+        </div>
+      </div>
+      <div><label class="lbl">Allergies (comma separated, optional)</label><input name="allergies" class="input" placeholder="peanut, milk"></div>
+      <button class="btn-primary w-full" type="submit">Save &amp; calculate my target</button>
+    </form>
+    <div class="card">
+      <h2 class="text-lg font-bold mb-3">Your daily targets</h2>
+      <div id="targets"></div>
+    </div>
+  </section>
+
+  <!-- ============ SCAN ============ -->
+  <section id="tab-scan" class="hidden">
+    <h2 class="text-lg font-bold mb-3">Step 2 · Choose a scan mode</h2>
+    <div class="grid sm:grid-cols-3 gap-3 mb-6">
+      <button data-mode="fruit" class="mode-btn card text-left hover:border-emerald-400">
+        <p class="text-2xl">🍌</p><p class="font-bold">Fruit mode</p>
+        <p class="text-xs text-slate-500">Photo of a fruit or vegetable → calories &amp; nutrients</p>
+      </button>
+      <button data-mode="meal" disabled class="mode-btn card text-left opacity-60 cursor-not-allowed">
+        <p class="text-2xl">🍛</p>
+        <p class="font-bold">Meal mode <span class="ml-1 rounded-full bg-amber-100 text-amber-700 text-[10px] px-2 py-0.5 align-middle">Coming soon</span></p>
+        <p class="text-xs text-slate-500">Photo of a plate → calories per item and total</p>
+      </button>
+      <button data-mode="label" class="mode-btn card text-left hover:border-emerald-400">
+        <p class="text-2xl">🏷️</p><p class="font-bold">Label mode</p>
+        <p class="text-xs text-slate-500">Photo of a packaged-food label → sugar, fat, sodium, allergens</p>
+      </button>
+    </div>
+
+    <div class="grid lg:grid-cols-5 gap-6">
+      <!-- image input -->
+      <div class="lg:col-span-2 card space-y-4 self-start">
+        <div class="flex gap-2">
+          <button id="srcUpload" class="btn-primary flex-1">📁 Upload</button>
+          <button id="srcCamera" class="btn-ghost flex-1">📷 Camera</button>
+        </div>
+        <div id="uploadPane">
+          <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-4 file:py-2 file:text-emerald-700 file:font-semibold">
+        </div>
+        <div id="cameraWrap" class="hidden space-y-2">
+          <video id="video" autoplay playsinline muted class="w-full rounded-xl bg-black"></video>
+          <button id="captureBtn" class="btn-primary w-full">📸 Take photo</button>
+        </div>
+        <div id="cameraStart" class="hidden"><button id="startCamBtn" class="btn-ghost w-full">Start camera</button></div>
+        <div id="previewWrap" class="hidden">
+          <p class="lbl">Selected image</p>
+          <img id="preview" alt="preview" class="w-full rounded-xl border border-slate-200 max-h-80 object-contain bg-slate-100">
+        </div>
+        <button id="analyzeBtn" class="btn-primary w-full" disabled>Analyze</button>
+      </div>
+
+      <!-- result -->
+      <div id="result" class="lg:col-span-3">
+        <div class="card text-sm text-slate-500">Upload or capture an image, then press <b>Analyze</b>.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DASHBOARD ============ -->
+  <section id="tab-log" class="hidden grid gap-6 lg:grid-cols-3">
+    <div class="card self-start">
+      <h2 class="font-bold">Today</h2>
+      <div class="relative h-48 mt-2">
+        <canvas id="calChart"></canvas>
+        <div id="calCenter" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none"></div>
+      </div>
+      <div id="bars" class="space-y-3 mt-4"></div>
+      <p id="noProfile" class="hidden mt-3 text-sm rounded-lg bg-amber-50 border border-amber-200 p-3">Create a profile to see your targets.</p>
+    </div>
+    <div class="lg:col-span-2 space-y-6">
+      <div class="card"><h2 class="font-bold mb-2">Today's log</h2><div id="logList"></div></div>
+      <div class="card">
+        <h2 class="font-bold mb-2">Weekly summary</h2>
+        <div class="relative h-56"><canvas id="weekChart"></canvas></div>
+        <p id="weekText" class="text-sm text-slate-600 mt-3"></p>
+      </div>
+      <div class="card">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="font-bold">Meal suggestions</h2>
+          <button id="suggestBtn" class="btn-ghost">Suggest for my remaining calories</button>
+        </div>
+        <div id="suggestions" class="text-sm text-slate-500">Get fruit &amp; veg ideas that fit what's left of your day.</div>
+      </div>
+    </div>
+  </section>
+
+  <p class="text-xs text-slate-400 mt-8 text-center">General information only, not medical advice. AI estimates can be wrong. Check values and consult a doctor or dietitian for health conditions.</p>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const todayStr = () => new Date().toLocaleDateString('en-CA');
+const num = v => (v == null || isNaN(v)) ? 0 : +v;
+
+const store = {
+  get profile() { try { return JSON.parse(localStorage.getItem('nutri_profile')); } catch { return null; } },
+  set profile(v) { localStorage.setItem('nutri_profile', JSON.stringify(v)); },
+  get log() { try { return JSON.parse(localStorage.getItem('nutri_log')) || []; } catch { return []; } },
+  set log(v) { localStorage.setItem('nutri_log', JSON.stringify(v)); },
+};
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, opts);
+  let data = null;
+  try { data = await res.json(); } catch {}
+  if (!res.ok) {
+    let d = data && data.detail;
+    if (Array.isArray(d)) d = d.map(x => x.msg).join('; ');
+    throw new Error(d || res.statusText);
+  }
+  return data;
+}
+const postJSON = (p, body) => api(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+/* ---------------- tabs ---------------- */
+function showTab(t) {
+  ['profile', 'scan', 'log'].forEach(x => $('tab-' + x).classList.toggle('hidden', x !== t));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  if (t !== 'scan') stopCamera();
+  if (t === 'log') renderDashboard();
+}
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+
+/* ---------------- profile ---------------- */
+function prefill() {
+  const sp = store.profile; if (!sp) return;
+  const p = sp.profile, f = $('profileForm');
+  f.elements.age.value = p.age; f.elements.sex.value = p.sex;
+  f.elements.height.value = p.height_cm; f.elements.weight.value = p.weight_kg;
+  f.elements.activity.value = p.activity; f.elements.goal.value = p.goal;
+  f.elements.allergies.value = (p.allergies || []).join(', ');
+  f.querySelectorAll('input[name=cond]').forEach(c => c.checked = (p.conditions || []).includes(c.value));
+}
+function renderTargets() {
+  const sp = store.profile, box = $('targets');
+  if (!sp) { box.innerHTML = '<p class="text-sm text-slate-500">Fill in your details to get a personalised daily target.</p>'; return; }
+  const t = sp.targets;
+  const cell = (l, v, u) => `<div class="rounded-xl bg-emerald-50 p-3"><p class="text-xs text-slate-500">${l}</p><p class="text-xl font-bold text-emerald-700">${v}<span class="text-xs font-normal text-slate-500"> ${u}</span></p></div>`;
+  box.innerHTML = `<div class="grid grid-cols-2 gap-3">${cell('Daily calories', t.calories, 'kcal')}${cell('Sugar limit', t.sugar_limit_g, 'g')}${cell('Fat limit', t.fat_limit_g, 'g')}${cell('Sodium limit', t.sodium_limit_mg, 'mg')}${cell('BMI', t.bmi, '')}${cell('Fiber goal', t.fiber_goal_g, 'g')}</div>
+    <p class="text-xs text-slate-400 mt-3">BMR ${t.bmr} kcal · maintenance ${t.tdee} kcal</p>`;
+}
+$('profileForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const body = {
+    age: +f.age.value, sex: f.sex.value, height_cm: +f.height.value, weight_kg: +f.weight.value,
+    activity: f.activity.value, goal: f.goal.value,
+    conditions: [...e.target.querySelectorAll('input[name=cond]:checked')].map(c => c.value),
+    allergies: f.allergies.value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean),
+  };
+  try {
+    const targets = await postJSON('/api/profile', body);
+    store.profile = { profile: body, targets };
+    renderTargets();
+    showTab('scan');
+  } catch (err) { alert(err.message); }
+});
+
+/* ---------------- scan: mode + image input ---------------- */
+let mode = 'fruit', imageBlob = null, previewUrl = null, stream = null, currentItem = null;
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('ring-2', b.dataset.mode === m));
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('ring-emerald-500', b.dataset.mode === m));
+  resetResult();
+}
+document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => { if (!b.disabled) setMode(b.dataset.mode); }));
+
+function resetResult() {
+  currentItem = null;
+  $('result').innerHTML = `<div class="card text-sm text-slate-500">${imageBlob ? 'Press <b>Analyze</b> to continue.' : 'Upload or capture an image, then press <b>Analyze</b>.'}</div>`;
+}
+
+function setSource(src) {
+  const cam = src === 'camera';
+  $('srcUpload').className = cam ? 'btn-ghost flex-1' : 'btn-primary flex-1';
+  $('srcCamera').className = cam ? 'btn-primary flex-1' : 'btn-ghost flex-1';
+  $('uploadPane').classList.toggle('hidden', cam);
+  $('cameraStart').classList.toggle('hidden', !cam || !!stream);
+  if (!cam) stopCamera();
+}
+$('srcUpload').onclick = () => setSource('upload');
+$('srcCamera').onclick = () => setSource('camera');
+
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } } });
+    $('video').srcObject = stream;
+    $('cameraWrap').classList.remove('hidden');
+    $('cameraStart').classList.add('hidden');
+  } catch (e) { alert('Cannot access the camera: ' + e.message + '\n(Camera needs http://localhost or https.)'); }
+}
+function stopCamera() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  $('video').srcObject = null;
+  $('cameraWrap').classList.add('hidden');
+}
+$('startCamBtn').onclick = startCamera;
+$('captureBtn').onclick = () => {
+  const v = $('video');
+  if (!v.videoWidth) return;
+  const c = document.createElement('canvas');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  c.toBlob(b => { setImage(b); stopCamera(); setSource('camera'); }, 'image/jpeg', 0.92);
+};
+$('fileInput').addEventListener('change', e => { if (e.target.files[0]) setImage(e.target.files[0]); });
+
+function setImage(blob) {
+  imageBlob = blob;
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = URL.createObjectURL(blob);
+  $('preview').src = previewUrl;
+  $('previewWrap').classList.remove('hidden');
+  $('analyzeBtn').disabled = false;
+  resetResult();
+}
+
+const setLoading = msg => $('result').innerHTML = `<div class="card flex items-center gap-3"><div class="h-5 w-5 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent"></div><p class="text-sm">${esc(msg)}</p></div>`;
+const showError = msg => $('result').innerHTML = `<div class="card border-red-300 bg-red-50 text-sm text-red-700"><b>Something went wrong.</b><br>${esc(msg)}</div>`;
+
+$('analyzeBtn').onclick = async () => {
+  if (!imageBlob) return;
+  const fd = new FormData();
+  fd.append('file', imageBlob, 'photo.jpg');
+  $('analyzeBtn').disabled = true;
+  setLoading(mode === 'fruit' ? 'Three agents are inspecting your image…' : 'Reading the label…');
+  try {
+    if (mode === 'fruit') renderConfirm(await api('/api/detect', { method: 'POST', body: fd }));
+    else renderLabel(await api('/api/label', { method: 'POST', body: fd }));
+  } catch (e) { showError(e.message); }
+  finally { $('analyzeBtn').disabled = false; }
+};
+
+/* ---------------- Step 3: confirm / correct ---------------- */
+function renderConfirm(d) {
+  const ok = d.is_fruit_or_vegetable, pct = Math.round((d.confidence || 0) * 100);
+  const votes = (d.agent_votes || []).map(v => `<li class="mt-1"><b>${esc(v.agent)}</b>: ${esc(v.category)} / ${esc(v.name)} (${Math.round(v.confidence * 100)}%) – ${esc(v.reasoning)}</li>`).join('');
+  $('result').innerHTML = `
+  <div class="card">
+    <p class="text-xs uppercase tracking-wide text-slate-500">Step 3 · Confirm</p>
+    ${ok
+      ? `<h2 class="text-2xl font-bold mt-1">Is this a <span class="capitalize">${esc(d.name)}</span>? <span class="text-emerald-600">(${pct}%)</span></h2>
+         <p class="text-sm text-slate-500 mt-1">Category: ${esc(d.category)}</p>`
+      : `<h2 class="text-xl font-bold text-amber-600 mt-1">This is not a fruit or vegetable.</h2>
+         <p class="text-sm text-slate-500 mt-1">Closest guess: ${esc(d.name)} (${pct}%). If that's wrong, type what it is below.</p>`}
+    <div class="flex flex-wrap gap-2 mt-4 items-end">
+      ${ok ? `<button id="yesBtn" class="btn-primary">✓ Yes, that's right</button>` : ''}
+      <div class="flex-1 min-w-[10rem]"><label class="lbl">${ok ? 'Not right? Correct it' : 'Actually it is a…'}</label><input id="fixName" class="input" placeholder="e.g. guava"></div>
+      <button id="fixBtn" class="btn-ghost">Use this</button>
+    </div>
+    <details class="mt-4 text-sm text-slate-600"><summary class="cursor-pointer">Agent votes (${esc(d.method)})</summary><ul>${votes}</ul></details>
+  </div>`;
+  if (ok) $('yesBtn').onclick = () => loadFruit(d.name);
+  const fix = () => { const n = $('fixName').value.trim(); if (n) loadFruit(n); };
+  $('fixBtn').onclick = fix;
+  $('fixName').addEventListener('keydown', e => { if (e.key === 'Enter') fix(); });
+}
+
+async function loadFruit(name) {
+  setLoading(`Looking up nutrition for ${name}…`);
+  try {
+    const n = await postJSON('/api/nutrition', { name });
+    currentItem = { kind: 'fruit', name: n.name, serving_label: n.serving_label, per_serving: n.per_serving,
+                    per_100g: n.per_100g, allergens: [], mult: 1 };
+    renderItem();
+    postJSON('/api/health', { name: n.name, nutrition: n.per_100g })
+      .then(h => { if (currentItem && currentItem.name === n.name) renderHealth(h); })
+      .catch(e => { const b = $('health'); if (b) b.innerHTML = `<p class="text-sm text-red-600">Could not load health info: ${esc(e.message)}</p>`; });
+  } catch (e) { showError(e.message); }
+}
+
+function renderLabel(d) {
+  if (!d.is_nutrition_label) {
+    showError("I couldn't find a nutrition label in this image. Try a closer, well-lit, straight-on photo of the label.");
+    return;
+  }
+  currentItem = { kind: 'label', name: d.product_name || 'Packaged food', serving_label: d.serving_size || '1 serving',
+    per_serving: { calories: num(d.calories_kcal), fat_g: num(d.total_fat_g), sugar_g: num(d.sugar_g), sodium_mg: num(d.sodium_mg),
+                   carbs_g: 0, protein_g: 0, fiber_g: 0 },
+    allergens: (d.allergens || []).map(a => a.toLowerCase()), mult: 1 };
+  renderItem();
+}
+
+/* ---------------- item card (portion slider + feedback) ---------------- */
+const fmtMult = m => ({ 0.25: '¼', 0.5: '½ (half)', 0.75: '¾' }[m] || m + '×');
+
+function labelEditor(it) {
+  const p = it.per_serving;
+  const f = (label, field) => `<div><label class="lbl">${label}</label><input data-f="${field}" type="number" step="0.1" min="0" value="${p[field]}" class="input"></div>`;
+  return `<div class="rounded-xl bg-slate-50 border border-slate-200 p-3">
+    <p class="text-xs text-slate-500 mb-2">Read from the label (per serving). Fix anything that looks wrong.</p>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${f('Calories (kcal)', 'calories')}${f('Fat (g)', 'fat_g')}${f('Sugar (g)', 'sugar_g')}${f('Sodium (mg)', 'sodium_mg')}</div>
+    <div class="mt-2"><label class="lbl">Allergens (comma separated)</label><input id="allergenInput" class="input" value="${esc(it.allergens.join(', '))}"></div>
+  </div>`;
+}
+
+function renderItem() {
+  const it = currentItem, isLabel = it.kind === 'label';
+  const nutrientList = arr => (arr || []).map(v => `<li><b>${esc(v.name)}</b>: ${esc(v.amount_per_100g)}</li>`).join('') || '<li class="text-slate-400">–</li>';
+  $('result').innerHTML = `
+  <div class="card space-y-4">
+    <div>
+      <p class="text-xs uppercase tracking-wide text-slate-500">${isLabel ? 'Label mode' : 'Fruit mode'}</p>
+      ${isLabel ? '' : `<h2 class="text-2xl font-bold capitalize">${esc(it.name)}</h2>`}
+      <p class="text-sm text-slate-500">1 serving = ${esc(it.serving_label)}</p>
+    </div>
+    ${isLabel ? labelEditor(it) + `<div class="flex flex-wrap items-center gap-2 text-sm"><span class="font-semibold">Allergens:</span><span id="chips" class="flex flex-wrap gap-1"></span></div>` : ''}
+    <div>
+      <label class="lbl">How much did you eat? <span id="multTxt" class="text-emerald-700 font-bold"></span></label>
+      <input id="portion" type="range" min="0.25" max="3" step="0.25" value="1" class="w-full accent-emerald-600">
+      <div class="flex gap-2 mt-1">${[0.25, 0.5, 1, 2].map(v => `<button type="button" data-p="${v}" class="btn-ghost !px-3 !py-1 text-xs">${fmtMult(v)}</button>`).join('')}</div>
+    </div>
+    <div id="amounts" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+    <div id="feedback"></div>
+    ${isLabel ? '' : `<div class="grid sm:grid-cols-2 gap-4 text-sm">
+      <div><h3 class="font-semibold mb-1">Vitamins <span class="text-xs font-normal text-slate-400">per 100 g</span></h3><ul class="space-y-0.5">${nutrientList(it.per_100g.vitamins)}</ul></div>
+      <div><h3 class="font-semibold mb-1">Minerals <span class="text-xs font-normal text-slate-400">per 100 g</span></h3><ul class="space-y-0.5">${nutrientList(it.per_100g.minerals)}</ul></div>
+    </div>
+    <div id="health" class="text-sm"><div class="flex items-center gap-2 text-slate-500"><div class="h-4 w-4 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent"></div>Loading health info…</div></div>`}
+    <button id="addBtn" class="btn-primary w-full">➕ Add to today's log</button>
+  </div>`;
+
+  $('portion').addEventListener('input', e => setMult(+e.target.value));
+  document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setMult(+b.dataset.p));
+  if (isLabel) {
+    document.querySelectorAll('[data-f]').forEach(i => i.addEventListener('input', () => { it.per_serving[i.dataset.f] = +i.value || 0; updateAmounts(); }));
+    $('allergenInput').addEventListener('input', e => { it.allergens = e.target.value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean); updateAmounts(); });
+  }
+  $('addBtn').onclick = addToLog;
+  updateAmounts();
+}
+
+function setMult(v) { currentItem.mult = v; $('portion').value = v; updateAmounts(); }
+
+function amountsNow() {
+  const it = currentItem, m = it.mult, p = it.per_serving;
+  const r = x => x == null ? null : Math.round(x * m * 10) / 10;
+  return { calories: r(p.calories), carbs_g: r(p.carbs_g), protein_g: r(p.protein_g), fat_g: r(p.fat_g),
+           fiber_g: r(p.fiber_g), sugar_g: r(p.sugar_g), sodium_mg: r(p.sodium_mg) };
+}
+
+function updateAmounts() {
+  const a = amountsNow(), isLabel = currentItem.kind === 'label';
+  $('multTxt').textContent = fmtMult(currentItem.mult);
+  const box = (l, v, u) => `<div class="rounded-xl bg-slate-50 border border-slate-200 p-2 text-center"><p class="text-[11px] text-slate-500">${l}</p><p class="font-bold">${v == null ? '–' : v}<span class="text-[11px] font-normal text-slate-500"> ${v == null ? '' : u}</span></p></div>`;
+  $('amounts').innerHTML = box('Calories', a.calories, 'kcal') + box('Carbs', a.carbs_g, 'g') + box('Protein', a.protein_g, 'g')
+    + box('Fat', a.fat_g, 'g') + box('Fiber', a.fiber_g, 'g') + box('Sugar', a.sugar_g, 'g')
+    + (a.sodium_mg != null ? box('Sodium', a.sodium_mg, 'mg') : '');
+  if (isLabel && $('chips')) {
+    $('chips').innerHTML = currentItem.allergens.length
+      ? currentItem.allergens.map(x => `<span class="rounded-full bg-red-100 text-red-700 px-2 py-0.5 text-xs">${esc(x)}</span>`).join('')
+      : '<span class="text-xs text-slate-400">none listed</span>';
+  }
+  scheduleFeedback();
+}
+
+/* ---------------- Step 4: instant feedback ---------------- */
+function todayTotals(date = todayStr()) {
+  const t = { calories: 0, carbs_g: 0, protein_g: 0, fat_g: 0, fiber_g: 0, sugar_g: 0, sodium_mg: 0 };
+  store.log.filter(e => e.date === date).forEach(e => Object.keys(t).forEach(k => t[k] += num(e.amounts[k])));
+  return t;
+}
+let fbTimer;
+const scheduleFeedback = () => { clearTimeout(fbTimer); fbTimer = setTimeout(refreshFeedback, 250); };
+
+async function refreshFeedback() {
+  if (!currentItem || !$('feedback')) return;
+  const sp = store.profile;
+  if (!sp) { $('feedback').innerHTML = `<div class="rounded-xl bg-slate-100 p-3 text-sm">Create a profile to get personalised feedback.</div>`; return; }
+  const item = { ...amountsNow(), allergens: currentItem.allergens || [] };
+  const snapshot = JSON.stringify(item);
+  try {
+    const fb = await postJSON('/api/feedback', { item, today: todayTotals(), targets: sp.targets,
+      conditions: sp.profile.conditions, allergies: sp.profile.allergies, goal: sp.profile.goal });
+    const box = $('feedback');
+    if (!box || !currentItem || snapshot !== JSON.stringify({ ...amountsNow(), allergens: currentItem.allergens || [] })) return;
+    const cls = { good: 'bg-emerald-50 border-emerald-300 text-emerald-900', caution: 'bg-amber-50 border-amber-300 text-amber-900', avoid: 'bg-red-50 border-red-300 text-red-900' }[fb.verdict];
+    const icon = { good: '✅', caution: '⚠️', avoid: '⛔' }[fb.verdict];
+    box.innerHTML = `<div class="rounded-xl border p-3 ${cls}"><p class="font-bold">${icon} ${esc(fb.headline)}</p>
+      ${fb.notes.map(n => `<p class="text-sm mt-1">${esc(n)}</p>`).join('')}
+      <p class="text-xs mt-2 opacity-70">Calories left after this: ${fb.calories_left_after} kcal</p></div>`;
+  } catch (e) { if ($('feedback')) $('feedback').innerHTML = `<p class="text-sm text-red-600">${esc(e.message)}</p>`; }
+}
+
+function renderHealth(h) {
+  const badge = { strong: 'bg-emerald-100 text-emerald-700', moderate: 'bg-sky-100 text-sky-700', limited: 'bg-slate-100 text-slate-600' };
+  const box = $('health'); if (!box) return;
+  box.innerHTML = `<h3 class="font-semibold mb-1">May help support</h3>
+    <ul class="space-y-2">${(h.may_support || []).map(c => `<li><b>${esc(c.condition)}</b> <span class="rounded-full px-2 py-0.5 text-[11px] ${badge[c.evidence] || badge.limited}">${esc(c.evidence)} evidence</span><br><span class="text-slate-600">${esc(c.how_it_may_help)}</span></li>`).join('')}</ul>
+    <h3 class="font-semibold mt-3 mb-1">Cautions</h3>
+    <ul class="list-disc pl-5 text-slate-600">${(h.cautions || []).map(c => `<li>${esc(c)}</li>`).join('')}</ul>`;
+}
+
+/* ---------------- Step 5: log + dashboard ---------------- */
+function addToLog() {
+  const it = currentItem; if (!it) return;
+  const log = store.log;
+  log.push({ id: Date.now(), date: todayStr(), time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+             name: it.name, kind: it.kind, mult: it.mult, serving_label: it.serving_label, amounts: amountsNow() });
+  store.log = log;
+  const b = $('addBtn'); b.textContent = '✓ Added to today\'s log'; b.disabled = true;
+  scheduleFeedback();
+}
+
+const charts = {};
+function makeChart(id, cfg) { if (charts[id]) charts[id].destroy(); charts[id] = new Chart($(id), cfg); }
+
+function renderDashboard() {
+  const sp = store.profile, t = todayTotals();
+  const T = sp ? sp.targets : { calories: 2000, sugar_limit_g: 50, fat_limit_g: 65, sodium_limit_mg: 2000, fiber_goal_g: 25 };
+  $('noProfile').classList.toggle('hidden', !!sp);
+
+  makeChart('calChart', { type: 'doughnut',
+    data: { labels: ['Eaten', 'Remaining'], datasets: [{ data: [t.calories, Math.max(T.calories - t.calories, 0)], backgroundColor: [t.calories > T.calories ? '#ef4444' : '#10b981', '#e2e8f0'], borderWidth: 0 }] },
+    options: { cutout: '72%', maintainAspectRatio: false, plugins: { legend: { display: false } } } });
+  $('calCenter').innerHTML = `<p class="text-2xl font-bold">${Math.round(t.calories)}</p><p class="text-xs text-slate-500">of ${T.calories} kcal</p>`;
+
+  const bar = (label, val, lim, unit, goalStyle) => {
+    const pct = Math.min(val / lim * 100, 100), over = val > lim;
+    const color = goalStyle ? (val >= lim ? 'bg-emerald-500' : 'bg-sky-400') : (over ? 'bg-red-500' : 'bg-emerald-500');
+    return `<div><div class="flex justify-between text-xs mb-1"><span class="font-semibold">${label}</span><span>${Math.round(val)} / ${lim} ${unit}</span></div><div class="h-2 rounded-full bg-slate-200"><div class="h-2 rounded-full ${color}" style="width:${pct}%"></div></div></div>`;
+  };
+  $('bars').innerHTML = bar('Sugar', t.sugar_g, T.sugar_limit_g, 'g') + bar('Fat', t.fat_g, T.fat_limit_g, 'g')
+    + bar('Sodium', t.sodium_mg, T.sodium_limit_mg, 'mg') + bar('Fiber (goal)', t.fiber_g, T.fiber_goal_g, 'g', true);
+
+  const todays = store.log.filter(e => e.date === todayStr());
+  $('logList').innerHTML = todays.length
+    ? `<div class="divide-y">${todays.map(e => `<div class="flex items-center justify-between py-2 text-sm">
+        <div><span class="capitalize font-semibold">${esc(e.name)}</span> <span class="text-slate-500">· ${fmtMult(e.mult)} of ${esc(e.serving_label)} · ${esc(e.time)}</span></div>
+        <div class="flex items-center gap-3"><span class="font-bold">${Math.round(e.amounts.calories)} kcal</span><button data-del="${e.id}" class="text-red-500 text-xs hover:underline">remove</button></div></div>`).join('')}</div>`
+    : '<p class="text-sm text-slate-500">Nothing logged yet today. Scan something to get started.</p>';
+  document.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { store.log = store.log.filter(e => e.id !== +b.dataset.del); renderDashboard(); });
+
+  // weekly
+  const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return d; });
+  const keys = days.map(d => d.toLocaleDateString('en-CA'));
+  const cals = keys.map(k => Math.round(todayTotals(k).calories));
+  makeChart('weekChart', { data: { labels: days.map(d => d.toLocaleDateString(undefined, { weekday: 'short' })),
+      datasets: [{ type: 'bar', label: 'Calories eaten', data: cals, backgroundColor: '#10b981', borderRadius: 6 },
+                 { type: 'line', label: 'Target', data: keys.map(() => T.calories), borderColor: '#f59e0b', borderDash: [6, 4], pointRadius: 0 }] },
+    options: { maintainAspectRatio: false, scales: { y: { beginAtZero: true } }, plugins: { legend: { position: 'bottom' } } } });
+  const logged = cals.filter(c => c > 0);
+  const within = cals.filter(c => c > 0 && c <= T.calories).length;
+  const counts = {};
+  store.log.filter(e => keys.includes(e.date)).forEach(e => counts[e.name] = (counts[e.name] || 0) + 1);
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]).join(', ');
+  $('weekText').textContent = logged.length
+    ? `Logged ${logged.length} of 7 days · average ${Math.round(logged.reduce((a, b) => a + b, 0) / logged.length)} kcal/day · within target on ${within} day(s)${top ? ' · most logged: ' + top : ''}.`
+    : 'No entries in the last 7 days.';
+}
+
+$('suggestBtn').onclick = async () => {
+  const sp = store.profile; if (!sp) { alert('Create a profile first.'); return; }
+  const left = sp.targets.calories - todayTotals().calories;
+  $('suggestions').innerHTML = '<div class="flex items-center gap-2 text-slate-500"><div class="h-4 w-4 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent"></div>Thinking…</div>';
+  try {
+    const r = await postJSON('/api/suggest', { remaining_calories: left, goal: sp.profile.goal, conditions: sp.profile.conditions });
+    $('suggestions').innerHTML = r.ideas.length
+      ? `<p class="text-slate-500 mb-2">About ${Math.max(Math.round(left), 0)} kcal left today:</p><ul class="space-y-2">${r.ideas.map(i => `<li class="rounded-xl bg-emerald-50 p-3"><b>${esc(i.name)}</b> <span class="text-slate-500">· ~${Math.round(i.approx_kcal)} kcal</span><br><span class="text-slate-600">${esc(i.why)}</span></li>`).join('')}</ul>`
+      : `<p>${esc(r.message || 'No suggestions.')}</p>`;
+  } catch (e) { $('suggestions').innerHTML = `<p class="text-red-600">${esc(e.message)}</p>`; }
+};
+
+/* ---------------- init ---------------- */
+prefill();
+renderTargets();
+setMode('fruit');
+setSource('upload');
+showTab(store.profile ? 'scan' : 'profile');
+</script>
+</body>
+</html>

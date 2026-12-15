@@ -5,11 +5,13 @@ description = "Detect food neutrients and calories"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "fastapi>=0.168.1",
     "langchain-core>=1.6.12",
     "langchain-ollama>=1.1.0",
     "langgraph>=1.2.16",
     "pillow>=13.0.0",
     "pydantic>=2.14.1",
+    "python-multipart>=0.0.34",
 ]
 
 [project.scripts]
